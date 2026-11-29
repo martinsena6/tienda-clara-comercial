@@ -3,6 +3,7 @@ import {
   BarChart3,
   Boxes,
   LayoutDashboard,
+  Megaphone,
   Package,
   PackageSearch,
   Settings,
@@ -36,7 +37,10 @@ interface Item {
 const groups: { label: string; items: Item[] }[] = [
   {
     label: "General",
-    items: [{ title: "Panel Principal", url: "/admin", icon: BarChart3 }],
+    items: [
+      { title: "Panel Principal", url: "/admin", icon: BarChart3 },
+      { title: "Avisos y Banners", url: "/admin/banners", icon: Megaphone, adminOnly: true },
+    ],
   },
   {
     label: "Catálogo y Stock",

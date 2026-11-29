@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, MessageCircle, ShieldCheck, Truck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
 import { HowToBuyDialog } from "@/components/catalog/HowToBuyDialog";
 import { Button } from "@/components/ui/button";
+import { bannersQuery } from "@/lib/data";
 import heroImg from "@/assets/festiva-portada.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -26,6 +28,8 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const [howToBuyOpen, setHowToBuyOpen] = useState(false);
+  const { data: banners = [] } = useQuery(bannersQuery);
+  const activeBanners = banners.filter((b) => b.active);
 
   return (
     <CatalogLayout>
@@ -56,6 +60,58 @@ function Home() {
           className="mx-auto aspect-square w-full max-w-sm rounded-2xl object-cover shadow-lift"
         />
       </section>
+
+      {/* Avisos importantes / Promociones activas */}
+      {activeBanners.length > 0 && (
+        <section aria-label="Información importante" className="mx-auto mt-8 max-w-4xl space-y-4">
+          {activeBanners.map((banner) => (
+            <article
+              key={banner.id}
+              className="relative overflow-hidden rounded-2xl border-2 border-primary/20 bg-gradient-to-r from-primary/5 via-card to-card p-5 shadow-sm sm:p-6"
+            >
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                {banner.image_url ? (
+                  <div className="w-full shrink-0 sm:w-48 md:w-56">
+                    <img
+                      src={banner.image_url}
+                      alt={banner.title}
+                      className="aspect-video w-full rounded-xl object-cover shadow-sm sm:aspect-square"
+                    />
+                  </div>
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                    <Sparkles className="size-3.5" />
+                    Información importante
+                  </span>
+                  <h2 className="mt-2 font-display text-xl font-bold tracking-tight sm:text-2xl">
+                    {banner.title}
+                  </h2>
+                  {banner.subtitle ? (
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground whitespace-pre-line sm:text-base">
+                      {banner.subtitle}
+                    </p>
+                  ) : null}
+                  {banner.link ? (
+                    <div className="mt-4">
+                      <Button asChild size="sm" variant="default">
+                        <a
+                          href={banner.link}
+                          target={banner.link.startsWith("http") ? "_blank" : undefined}
+                          rel="noreferrer"
+                        >
+                          Ver más detalles
+                          <ArrowUpRight className="ml-1 size-4" />
+                        </a>
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
 
       <section
         aria-label="Beneficios de comprar en Festiva"
