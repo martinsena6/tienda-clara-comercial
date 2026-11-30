@@ -5,6 +5,13 @@ import { useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
 import { HowToBuyDialog } from "@/components/catalog/HowToBuyDialog";
 import { Button } from "@/components/ui/button";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { bannersQuery } from "@/lib/data";
 import heroImg from "@/assets/festiva-portada.jpg.asset.json";
 
@@ -61,55 +68,96 @@ function Home() {
         />
       </section>
 
-      {/* Avisos importantes / Promociones activas */}
+      {/* Avisos importantes / Promociones activas (Carrusel deslizable & Cuadrícula responsiva) */}
       {activeBanners.length > 0 && (
-        <section aria-label="Información importante" className="mx-auto mt-8 max-w-4xl space-y-4">
-          {activeBanners.map((banner) => (
-            <article
-              key={banner.id}
-              className="relative overflow-hidden rounded-2xl border-2 border-primary/20 bg-gradient-to-r from-primary/5 via-card to-card p-5 shadow-sm sm:p-6"
-            >
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                {banner.image_url ? (
-                  <div className="w-full shrink-0 sm:w-48 md:w-56">
-                    <img
-                      src={banner.image_url}
-                      alt={banner.title}
-                      className="aspect-video w-full rounded-xl object-cover shadow-sm sm:aspect-square"
-                    />
-                  </div>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                    <Sparkles className="size-3.5" />
-                    Información importante
-                  </span>
-                  <h2 className="mt-2 font-display text-xl font-bold tracking-tight sm:text-2xl">
-                    {banner.title}
-                  </h2>
-                  {banner.subtitle ? (
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground whitespace-pre-line sm:text-base">
-                      {banner.subtitle}
-                    </p>
-                  ) : null}
-                  {banner.link ? (
-                    <div className="mt-4">
-                      <Button asChild size="sm" variant="default">
-                        <a
-                          href={banner.link}
-                          target={banner.link.startsWith("http") ? "_blank" : undefined}
-                          rel="noreferrer"
-                        >
-                          Ver más detalles
-                          <ArrowUpRight className="ml-1 size-4" />
-                        </a>
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
+        <section aria-label="Información importante" className="mx-auto mt-8 max-w-4xl space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              <Sparkles className="size-3.5" />
+              Información importante
+            </span>
+            {activeBanners.length > 1 && (
+              <span className="text-xs text-muted-foreground sm:hidden">
+                Deslizá para ver más →
+              </span>
+            )}
+          </div>
+
+          <Carousel
+            opts={{
+              align: "start",
+              loop: activeBanners.length > 1,
+            }}
+            className="w-full"
+          >
+            <CarouselContent className="-ml-3">
+              {activeBanners.map((banner) => {
+                const ContentWrapper = banner.link ? "a" : "div";
+                const wrapperProps = banner.link
+                  ? {
+                      href: banner.link,
+                      target: banner.link.startsWith("http") ? "_blank" : undefined,
+                      rel: "noreferrer",
+                      className: "group block transition-transform hover:scale-[1.01]",
+                    }
+                  : { className: "block" };
+
+                return (
+                  <CarouselItem
+                    key={banner.id}
+                    className={
+                      activeBanners.length === 1
+                        ? "basis-full pl-3"
+                        : activeBanners.length === 2
+                          ? "basis-full pl-3 sm:basis-1/2"
+                          : "basis-full pl-3 sm:basis-1/2 md:basis-1/3"
+                    }
+                  >
+                    <article className="overflow-hidden rounded-2xl border bg-card p-2 shadow-sm transition hover:shadow-md">
+                      <ContentWrapper {...wrapperProps}>
+                        {banner.image_url ? (
+                          <div className="relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-muted">
+                            <img
+                              src={banner.image_url}
+                              alt={banner.title}
+                              loading="lazy"
+                              className="h-full w-full object-contain bg-background"
+                            />
+                          </div>
+                        ) : null}
+
+                        {(banner.title || banner.subtitle) && (
+                          <div className="p-3">
+                            {banner.title ? (
+                              <h3 className="font-display text-base font-bold tracking-tight text-foreground group-hover:text-primary">
+                                {banner.title}
+                              </h3>
+                            ) : null}
+                            {banner.subtitle ? (
+                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground whitespace-pre-line">
+                                {banner.subtitle}
+                              </p>
+                            ) : null}
+                            {banner.link ? (
+                              <div className="mt-2 inline-flex items-center text-xs font-medium text-primary">
+                                Ver más <ArrowUpRight className="ml-0.5 size-3" />
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
+                      </ContentWrapper>
+                    </article>
+                  </CarouselItem>
+                );
+              })}
+            </CarouselContent>
+            {activeBanners.length > 3 && (
+              <div className="hidden md:block">
+                <CarouselPrevious className="-left-4" />
+                <CarouselNext className="-right-4" />
               </div>
-            </article>
-          ))}
+            )}
+          </Carousel>
         </section>
       )}
 
