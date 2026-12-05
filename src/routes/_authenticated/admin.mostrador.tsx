@@ -7,10 +7,12 @@ import {
   CreditCard,
   Download,
   Minus,
+  Percent,
   Plus,
   QrCode,
   Search,
   ShoppingCart,
+  Tag,
   Trash2,
 } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -36,13 +38,18 @@ interface CartItem {
   price: number;
   stock: number;
   quantity: number;
+  discount_percent: number;
+}
+
+function roundTo50(value: number): number {
+  return Math.round(value / 50) * 50;
 }
 
 export const Route = createFileRoute("/_authenticated/admin/mostrador")({
   head: () => ({
     meta: [
       { title: "Venta Presencial — Festiva" },
-      { name: "description", content: "Registro ágil de ventas en el local." },
+      { name: "description", content: "Registro ágil de ventas en el local con descuentos." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -57,11 +64,12 @@ function VentaPresencialSimple() {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("efectivo");
+  const [globalDiscountPercent, setGlobalDiscountPercent] = useState<number>(0);
   const [allowNegative, setAllowNegative] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lastSale, setLastSale] = useState<{ number: number; total: number } | null>(null);
 
-  // Lista de productos activos ordenados alfabéticamente de la A a la Z
+  // Lista de productos activos ordenados alfabéticamente (A-Z)
   const sortedProducts = useMemo(() => {
     return (products ?? [])
       .filter((p) => p.active)
@@ -75,13 +83,42 @@ function VentaPresencialSimple() {
     return sortedProducts.filter((p) => normalizeName(p.name).includes(q)).slice(0, 30);
   }, [search, sortedProducts]);
 
-  // Total a cobrar
-  const total = useMemo(() => {
-    return cart.reduce((sum, item) => sum + item.quantity * item.price, 0);
-  }, [cart]);
+  // Precios calculados
+  const { subtotalListPrice, finalTotal, totalSavings, hasAnyDiscount } = useMemo(() => {
+    let listSum = 0;
+    let withItemDescSum = 0;
+
+    for (const item of cart) {
+      listSum += item.price * item.quantity;
+      const unitWithDesc =
+        item.discount_percent > 0
+          ? roundTo50(item.price * (1 - item.discount_percent / 100))
+          : item.price;
+      withItemDescSum += unitWithDesc * item.quantity;
+    }
+
+    const totalAfterGlobal =
+      globalDiscountPercent > 0
+        ? roundTo50(withItemDescSum * (1 - globalDiscountPercent / 100))
+        : withItemDescSum;
+
+    const anyDesc = cart.some((i) => i.discount_percent > 0) || globalDiscountPercent > 0;
+
+    return {
+      subtotalListPrice: listSum,
+      finalTotal: totalAfterGlobal,
+      totalSavings: Math.max(0, listSum - totalAfterGlobal),
+      hasAnyDiscount: anyDesc,
+    };
+  }, [cart, globalDiscountPercent]);
 
   // Agregar producto al ticket
-  const addItem = (product: { id: string; name: string; price: number; stock_disponible: number }) => {
+  const addItem = (product: {
+    id: string;
+    name: string;
+    price: number;
+    stock_disponible: number;
+  }) => {
     setCart((curr) => {
       const idx = curr.findIndex((i) => i.product_id === product.id);
       if (idx >= 0) {
@@ -95,6 +132,7 @@ function VentaPresencialSimple() {
           price: product.price,
           stock: product.stock_disponible,
           quantity: 1,
+          discount_percent: 0,
         },
       ];
     });
@@ -109,6 +147,13 @@ function VentaPresencialSimple() {
     );
   };
 
+  const updateItemDiscount = (productId: string, discount: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(discount)));
+    setCart((curr) =>
+      curr.map((it) => (it.product_id === productId ? { ...it, discount_percent: clamped } : it))
+    );
+  };
+
   const removeItem = (productId: string) => {
     setCart((curr) => curr.filter((it) => it.product_id !== productId));
   };
@@ -120,10 +165,22 @@ function VentaPresencialSimple() {
       return;
     }
 
-    const items = cart.map((it) => ({
-      product_id: it.product_id,
-      quantity: it.quantity,
-    }));
+    const items = cart.map((it) => {
+      const unitAfterItemDesc =
+        it.discount_percent > 0
+          ? roundTo50(it.price * (1 - it.discount_percent / 100))
+          : it.price;
+      const unitEffective =
+        globalDiscountPercent > 0
+          ? roundTo50(unitAfterItemDesc * (1 - globalDiscountPercent / 100))
+          : unitAfterItemDesc;
+
+      return {
+        product_id: it.product_id,
+        quantity: it.quantity,
+        unit_price: unitEffective,
+      };
+    });
 
     const methodLabel =
       paymentMethod === "efectivo"
@@ -134,9 +191,24 @@ function VentaPresencialSimple() {
         ? "Débito"
         : "Crédito";
 
+    // Detalle de descuentos para el historial y reporte
+    const descParts: string[] = [];
+    const itemsConDesc = cart.filter((i) => i.discount_percent > 0);
+    if (itemsConDesc.length > 0) {
+      descParts.push(`${itemsConDesc.length} prod. con desc.`);
+    }
+    if (globalDiscountPercent > 0) {
+      descParts.push(`Desc. general ${globalDiscountPercent}%`);
+    }
+    const descNote = descParts.length > 0 ? ` [Desc: ${descParts.join(" + ")}]` : "";
+
     setBusy(true);
     try {
-      const res = await createCounterSale(items, `[Pago: ${methodLabel}]`, allowNegative);
+      const res = await createCounterSale(
+        items,
+        `[Pago: ${methodLabel}]${descNote}`,
+        allowNegative
+      );
 
       // Sincronizar stock y métricas al instante
       await Promise.all([
@@ -149,6 +221,7 @@ function VentaPresencialSimple() {
 
       setLastSale({ number: res.number, total: res.total });
       setCart([]);
+      setGlobalDiscountPercent(0);
       setSearch("");
       toast.success(`¡Venta #${res.number} cobrada exitosamente!`);
     } catch (err) {
@@ -174,7 +247,12 @@ function VentaPresencialSimple() {
         "N° Pedido/Venta": `#${o.number}`,
         Fecha: formatDate(o.created_at),
         Canal: canal,
-        Estado: o.status === "confirmado" ? "Confirmado / Cobrado" : o.status === "pendiente" ? "Pendiente" : "Cancelado",
+        Estado:
+          o.status === "confirmado"
+            ? "Confirmado / Cobrado"
+            : o.status === "pendiente"
+            ? "Pendiente"
+            : "Cancelado",
         Cliente: o.customer_name || (isPresencial ? "Venta en mostrador" : "Cliente web"),
         Teléfono: o.customer_phone || "-",
         Productos: productosDetalle || "-",
@@ -197,9 +275,14 @@ function VentaPresencialSimple() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Venta Presencial"
-          description="Elegí los productos, seleccioná el medio de pago y registrá la venta en segundos."
+          description="Elegí productos, aplicá descuentos a criterio y registrá la venta en segundos."
         />
-        <Button variant="outline" size="sm" onClick={exportToExcel} className="self-start sm:self-auto gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={exportToExcel}
+          className="self-start sm:self-auto gap-2"
+        >
           <Download className="h-4 w-4" />
           Descargar Ventas en Excel
         </Button>
@@ -225,7 +308,7 @@ function VentaPresencialSimple() {
         </div>
       )}
 
-      {/* TICKET ACTUAL (SOLO APARECE CUANDO AGREGÁS PRODUCTOS) */}
+      {/* TICKET ACTUAL */}
       {cart.length > 0 && (
         <div className="rounded-xl border border-primary/30 bg-card p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
@@ -237,54 +320,161 @@ function VentaPresencialSimple() {
               variant="ghost"
               size="sm"
               className="text-xs text-muted-foreground hover:text-destructive h-7"
-              onClick={() => setCart([])}
+              onClick={() => {
+                setCart([]);
+                setGlobalDiscountPercent(0);
+              }}
             >
               Vaciar
             </Button>
           </div>
 
-          <div className="divide-y max-h-60 overflow-y-auto pr-1">
-            {cart.map((item) => (
-              <div key={item.product_id} className="py-2.5 flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm truncate">{item.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatPrice(item.price)} c/u · Subtotal: <span className="font-bold text-foreground">{formatPrice(item.price * item.quantity)}</span>
-                  </p>
-                </div>
+          {/* LISTA DE ITEMS DEL TICKET CON DESCUENTO INDIVIDUAL */}
+          <div className="divide-y max-h-72 overflow-y-auto pr-1">
+            {cart.map((item) => {
+              const unitFinal =
+                item.discount_percent > 0
+                  ? roundTo50(item.price * (1 - item.discount_percent / 100))
+                  : item.price;
+              const subtotalItem = unitFinal * item.quantity;
 
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => updateQuantity(item.product_id, -1)}
-                  >
-                    <Minus className="h-3 w-3" />
-                  </Button>
-                  <span className="w-8 text-center text-sm font-bold">{item.quantity}</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => updateQuantity(item.product_id, 1)}
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive ml-1"
-                    onClick={() => removeItem(item.product_id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+              return (
+                <div
+                  key={item.product_id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-sm truncate">{item.name}</p>
+                      {item.discount_percent > 0 && (
+                        <span className="inline-flex items-center rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          -{item.discount_percent}% desc.
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                      {item.discount_percent > 0 ? (
+                        <>
+                          <span className="line-through text-muted-foreground/70">
+                            {formatPrice(item.price)}
+                          </span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatPrice(unitFinal)}
+                          </span>
+                        </>
+                      ) : (
+                        <span>{formatPrice(item.price)}</span>
+                      )}
+                      <span>c/u · Subtotal:</span>
+                      <span className="font-bold text-foreground">{formatPrice(subtotalItem)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-between sm:justify-end">
+                    {/* Control de % de descuento individual */}
+                    <div className="flex items-center gap-1 bg-muted/60 px-2 py-1 rounded-lg border text-xs">
+                      <Percent className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-[11px] text-muted-foreground font-medium">Desc:</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={item.discount_percent === 0 ? "" : item.discount_percent}
+                        placeholder="0"
+                        onChange={(e) =>
+                          updateItemDiscount(
+                            item.product_id,
+                            Number(e.target.value) || 0
+                          )
+                        }
+                        className="w-12 h-6 rounded bg-background border px-1 text-center font-bold text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <span className="font-bold text-muted-foreground">%</span>
+                    </div>
+
+                    {/* Botones de Cantidad y Borrar */}
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => updateQuantity(item.product_id, -1)}
+                      >
+                        <Minus className="h-3 w-3" />
+                      </Button>
+                      <span className="w-7 text-center text-sm font-bold">{item.quantity}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => updateQuantity(item.product_id, 1)}
+                      >
+                        <Plus className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive ml-0.5"
+                        onClick={() => removeItem(item.product_id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+
+          {/* DESCUENTO GLOBAL A LA VENTA */}
+          <div className="space-y-2 pt-2 border-t">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Tag className="h-3.5 w-3.5 text-primary" />
+                Descuento extra a toda la venta (a criterio)
+              </label>
+              {globalDiscountPercent > 0 && (
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  -{globalDiscountPercent}% extra aplicado
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[0, 5, 10, 15, 20].map((pct) => (
+                <Button
+                  key={pct}
+                  type="button"
+                  variant={globalDiscountPercent === pct ? "default" : "outline"}
+                  size="sm"
+                  className="h-7 text-xs font-medium px-2.5"
+                  onClick={() => setGlobalDiscountPercent(pct)}
+                >
+                  {pct === 0 ? "Sin desc." : `${pct}%`}
+                </Button>
+              ))}
+              <div className="flex items-center gap-1 ml-auto">
+                <span className="text-xs text-muted-foreground">Otro %:</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={globalDiscountPercent === 0 ? "" : globalDiscountPercent}
+                  placeholder="0"
+                  onChange={(e) =>
+                    setGlobalDiscountPercent(
+                      Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                    )
+                  }
+                  className="w-12 h-7 rounded bg-background border px-1.5 text-center font-bold text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                <span className="text-xs font-bold text-muted-foreground">%</span>
               </div>
-            ))}
+            </div>
           </div>
 
           {/* FORMA DE PAGO */}
@@ -332,7 +522,7 @@ function VentaPresencialSimple() {
             </div>
           </div>
 
-          {/* BOTÓN COBRAR */}
+          {/* RESUMEN Y BOTÓN COBRAR */}
           <div className="pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <Switch checked={allowNegative} onCheckedChange={setAllowNegative} />
@@ -341,8 +531,16 @@ function VentaPresencialSimple() {
 
             <div className="flex items-center justify-between sm:justify-end gap-4">
               <div className="text-right">
+                {hasAnyDiscount && (
+                  <div className="text-xs text-muted-foreground">
+                    <span>Lista: {formatPrice(subtotalListPrice)}</span>
+                    <span className="ml-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                      (Ahorro: -{formatPrice(totalSavings)})
+                    </span>
+                  </div>
+                )}
                 <span className="text-xs text-muted-foreground block">Total a Cobrar</span>
-                <span className="text-2xl font-black text-primary">{formatPrice(total)}</span>
+                <span className="text-2xl font-black text-primary">{formatPrice(finalTotal)}</span>
               </div>
               <Button
                 size="lg"
@@ -350,7 +548,7 @@ function VentaPresencialSimple() {
                 disabled={busy}
                 onClick={handleCheckout}
               >
-                {busy ? "Cobrando…" : `Cobrar ${formatPrice(total)}`}
+                {busy ? "Cobrando…" : `Cobrar ${formatPrice(finalTotal)}`}
               </Button>
             </div>
           </div>
@@ -403,10 +601,17 @@ function VentaPresencialSimple() {
                     <p className="font-medium text-sm truncate">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
                       Stock:{" "}
-                      <span className={p.stock_disponible <= 5 ? "font-bold text-destructive" : "font-medium"}>
+                      <span
+                        className={
+                          p.stock_disponible <= 5
+                            ? "font-bold text-destructive"
+                            : "font-medium"
+                        }
+                      >
                         {p.stock_disponible} un.
                       </span>{" "}
-                      · Precio: <span className="font-semibold text-primary">{formatPrice(p.price)}</span>
+                      · Precio:{" "}
+                      <span className="font-semibold text-primary">{formatPrice(p.price)}</span>
                     </p>
                   </div>
 
