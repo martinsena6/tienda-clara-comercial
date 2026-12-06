@@ -3,13 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   Banknote,
+  Calendar,
   CheckCircle2,
   CreditCard,
   Download,
+  History,
   Minus,
   Percent,
   Plus,
   QrCode,
+  ReceiptText,
   Search,
   ShoppingCart,
   Tag,
@@ -49,7 +52,7 @@ export const Route = createFileRoute("/_authenticated/admin/mostrador")({
   head: () => ({
     meta: [
       { title: "Venta Presencial — Festiva" },
-      { name: "description", content: "Registro ágil de ventas en el local con descuentos." },
+      { name: "description", content: "Registro ágil de ventas en el local con descuentos e historial." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -69,6 +72,10 @@ function VentaPresencialSimple() {
   const [busy, setBusy] = useState(false);
   const [lastSale, setLastSale] = useState<{ number: number; total: number } | null>(null);
 
+  // Mes actual en formato YYYY-MM
+  const currentMonthKey = useMemo(() => new Date().toISOString().slice(0, 7), []);
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
+
   // Lista de productos activos ordenados alfabéticamente (A-Z)
   const sortedProducts = useMemo(() => {
     return (products ?? [])
@@ -83,7 +90,7 @@ function VentaPresencialSimple() {
     return sortedProducts.filter((p) => normalizeName(p.name).includes(q)).slice(0, 30);
   }, [search, sortedProducts]);
 
-  // Precios calculados
+  // Precios calculados del ticket actual
   const { subtotalListPrice, finalTotal, totalSavings, hasAnyDiscount } = useMemo(() => {
     let listSum = 0;
     let withItemDescSum = 0;
@@ -111,6 +118,37 @@ function VentaPresencialSimple() {
       hasAnyDiscount: anyDesc,
     };
   }, [cart, globalDiscountPercent]);
+
+  // Todas las ventas presenciales registradas (excluye las online de WhatsApp)
+  const presencialOrders = useMemo(() => {
+    return (orders ?? []).filter((o) => o.channel !== "whatsapp");
+  }, [orders]);
+
+  // Lista de meses disponibles en las ventas presenciales
+  const availableMonths = useMemo(() => {
+    const monthsSet = new Set<string>();
+    monthsSet.add(currentMonthKey);
+    presencialOrders.forEach((o) => {
+      if (o.created_at) {
+        monthsSet.add(o.created_at.slice(0, 7));
+      }
+    });
+    return Array.from(monthsSet).sort().reverse();
+  }, [presencialOrders, currentMonthKey]);
+
+  // Ventas presenciales filtradas según el mes seleccionado
+  const filteredPresencialOrders = useMemo(() => {
+    if (selectedMonth === "todos") return presencialOrders;
+    return presencialOrders.filter((o) => o.created_at && o.created_at.startsWith(selectedMonth));
+  }, [presencialOrders, selectedMonth]);
+
+  // Métricas del mes seleccionado
+  const monthStats = useMemo(() => {
+    const count = filteredPresencialOrders.length;
+    const total = filteredPresencialOrders.reduce((acc, o) => acc + (o.total || 0), 0);
+    const avg = count > 0 ? Math.round(total / count) : 0;
+    return { count, total, avg };
+  }, [filteredPresencialOrders]);
 
   // Agregar producto al ticket
   const addItem = (product: {
@@ -168,7 +206,7 @@ function VentaPresencialSimple() {
     const items = cart.map((it) => {
       const unitAfterItemDesc =
         it.discount_percent > 0
-          ? roundTo50(it.price * (1 - it.discount_percent / 100))
+          ? roundTo50(it.price * (1 - item.discount_percent / 100))
           : it.price;
       const unitEffective =
         globalDiscountPercent > 0
@@ -231,47 +269,39 @@ function VentaPresencialSimple() {
     }
   };
 
-  // Exportar todas las ventas a Excel con canal diferenciado
+  // Exportar ventas presenciales a Excel (del mes seleccionado o todas)
   const exportToExcel = () => {
-    if (!orders || orders.length === 0) {
-      toast.error("No hay ventas registradas para exportar");
+    if (filteredPresencialOrders.length === 0) {
+      toast.error("No hay ventas en este período para exportar");
       return;
     }
 
-    const rows = orders.map((o) => {
-      const isPresencial = o.channel !== "whatsapp";
-      const canal = isPresencial ? "Presencial (Local)" : "Online (WhatsApp)";
-      const productosDetalle = (o.items ?? []).map((it) => `${it.quantity}x ${it.name}`).join(" | ");
+    const rows = filteredPresencialOrders.map((o) => {
+      const productosDetalle = (o.items ?? [])
+        .map((it) => `${it.quantity}x ${it.name} ($${it.unit_price})`)
+        .join(" | ");
 
       return {
-        "N° Pedido/Venta": `#${o.number}`,
+        "N° Ticket": `#${o.number}`,
         Fecha: formatDate(o.created_at),
-        Canal: canal,
-        Estado:
-          o.status === "confirmado"
-            ? "Confirmado / Cobrado"
-            : o.status === "pendiente"
-            ? "Pendiente"
-            : "Cancelado",
-        Cliente: o.customer_name || (isPresencial ? "Venta en mostrador" : "Cliente web"),
-        Teléfono: o.customer_phone || "-",
+        Tipo: "Venta Presencial (Mostrador)",
         Productos: productosDetalle || "-",
-        Detalle_Pago: o.notes || "-",
-        "Total ($)": o.total,
+        "Medio de Pago / Descuento": o.notes || "-",
+        "Total Cobrado ($)": o.total,
       };
     });
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Ventas");
-    const hoy = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(workbook, `festiva-ventas-${hoy}.xlsx`);
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Ventas Presenciales");
+    const periodoSlug = selectedMonth === "todos" ? "historico" : selectedMonth;
+    XLSX.writeFile(workbook, `festiva-ventas-presenciales-${periodoSlug}.xlsx`);
     toast.success("Planilla de ventas descargada con éxito");
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      {/* CABECERA CON BOTÓN EXCEL */}
+      {/* CABECERA */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Venta Presencial"
@@ -284,7 +314,7 @@ function VentaPresencialSimple() {
           className="self-start sm:self-auto gap-2"
         >
           <Download className="h-4 w-4" />
-          Descargar Ventas en Excel
+          Descargar Excel ({selectedMonth === "todos" ? "Todo" : selectedMonth})
         </Button>
       </div>
 
@@ -584,7 +614,7 @@ function VentaPresencialSimple() {
         </div>
 
         {/* LISTADO DE PRODUCTOS */}
-        <div className="divide-y border rounded-lg max-h-[480px] overflow-y-auto">
+        <div className="divide-y border rounded-lg max-h-[380px] overflow-y-auto">
           {filteredProducts.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               No se encontraron productos con ese nombre.
@@ -628,6 +658,109 @@ function VentaPresencialSimple() {
                 </div>
               );
             })
+          )}
+        </div>
+      </div>
+
+      {/* REGISTRO HISTÓRICO DE VENTAS EN MOSTRADOR (MES A MES) */}
+      <div className="rounded-xl border bg-card p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
+          <div>
+            <h2 className="font-semibold text-base flex items-center gap-2">
+              <History className="h-5 w-5 text-primary" />
+              Registro de Ventas en Mostrador
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Quedan guardadas acá permanentemente para tu control diario y descarga mensual en Excel.
+            </p>
+          </div>
+
+          {/* Selector de Mes */}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="text-xs font-semibold bg-background border rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              {availableMonths.map((m) => (
+                <option key={m} value={m}>
+                  {m === currentMonthKey ? `Mes actual (${m})` : m}
+                </option>
+              ))}
+              <option value="todos">Todos los meses (Histórico completo)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Tarjetas de Resumen del Período */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground block">
+              Facturado en {selectedMonth === "todos" ? "Histórico" : selectedMonth}
+            </span>
+            <span className="text-base sm:text-lg font-black text-primary">
+              {formatPrice(monthStats.total)}
+            </span>
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground block">
+              Ventas Realizadas
+            </span>
+            <span className="text-base sm:text-lg font-black text-foreground">
+              {monthStats.count} {monthStats.count === 1 ? "venta" : "ventas"}
+            </span>
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground block">
+              Ticket Promedio
+            </span>
+            <span className="text-base sm:text-lg font-black text-foreground">
+              {formatPrice(monthStats.avg)}
+            </span>
+          </div>
+        </div>
+
+        {/* Lista de Ventas del Período */}
+        <div className="divide-y border rounded-lg max-h-[420px] overflow-y-auto">
+          {filteredPresencialOrders.length === 0 ? (
+            <div className="p-8 text-center text-sm text-muted-foreground space-y-1">
+              <ReceiptText className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+              <p className="font-medium">No hay ventas registradas en este período.</p>
+              <p className="text-xs text-muted-foreground/80">
+                Las ventas que cobres arriba aparecerán aquí de forma automática.
+              </p>
+            </div>
+          ) : (
+            filteredPresencialOrders.map((o) => (
+              <div
+                key={o.id}
+                className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-muted/30 transition-colors"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-primary">#{o.number}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(o.created_at)}
+                    </span>
+                    {o.notes && (
+                      <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        {o.notes}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                    {(o.items ?? []).map((it) => `${it.quantity}x ${it.name}`).join(" · ")}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <span className="font-black text-base text-foreground">
+                    {formatPrice(o.total)}
+                  </span>
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>
