@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Minus, Plus, Search, ShoppingCart, UserRound } from "lucide-react";
+import { HelpCircle, Minus, Plus, Search, ShoppingCart, UserRound } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { searchPublicProducts } from "@/lib/domain/catalog";
 import { formatPrice } from "@/lib/format";
 import { ProductImage } from "./ProductImage";
+import { HowToBuyDialog } from "./HowToBuyDialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /** Datos del negocio con respaldo por si la base todavía no responde. */
@@ -124,12 +125,14 @@ export function SearchBar({
 function CatalogHeader() {
   const { count, items, setQuantity, remove } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
+  const [howToBuyOpen, setHowToBuyOpen] = useState(false);
   const { data: products = [] } = useQuery(publicProductsQuery);
   const settings = useSettings();
   const email = useSession();
   const { data: roleData } = useQuery(myRoleQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
@@ -139,16 +142,28 @@ function CatalogHeader() {
           </span>
           <span className="hidden font-display font-bold sm:inline">{settings.name}</span>
         </Link>
-        <nav className="hidden items-center gap-5 text-sm md:flex">
+
+        {/* Navegación escritorio: Categorías y ¿Cómo comprar? */}
+        <nav className="hidden items-center gap-4 text-sm md:flex">
           <Link
             to="/catalogo/categorias"
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground transition hover:text-foreground"
             activeProps={{ className: "text-foreground font-medium" }}
           >
             Categorías
           </Link>
+          <button
+            type="button"
+            onClick={() => setHowToBuyOpen(true)}
+            className="inline-flex items-center gap-1 text-muted-foreground transition hover:text-foreground"
+          >
+            <HelpCircle className="size-3.5" />
+            ¿Cómo comprar?
+          </button>
         </nav>
+
         <SearchBar className="ml-auto w-full max-w-xs" />
+
         {email && roleData?.role ? (
           <div className="flex shrink-0 items-center gap-1">
             <Button asChild variant="outline" size="sm">
@@ -167,6 +182,7 @@ function CatalogHeader() {
             </Link>
           </Button>
         )}
+
         <Sheet open={cartOpen} onOpenChange={setCartOpen}>
           <button
             type="button"
@@ -236,7 +252,9 @@ function CatalogHeader() {
           </SheetContent>
         </Sheet>
       </div>
-      <nav className="mx-auto flex max-w-6xl gap-5 px-4 pb-2 text-sm md:hidden">
+
+      {/* Navegación móvil: Categorías y ¿Cómo comprar? */}
+      <nav className="mx-auto flex max-w-6xl items-center gap-5 px-4 pb-2 text-sm md:hidden">
         <Link
           to="/catalogo/categorias"
           className="text-muted-foreground"
@@ -244,7 +262,18 @@ function CatalogHeader() {
         >
           Categorías
         </Link>
+        <button
+          type="button"
+          onClick={() => setHowToBuyOpen(true)}
+          className="inline-flex items-center gap-1 text-muted-foreground"
+        >
+          <HelpCircle className="size-3.5" />
+          ¿Cómo comprar?
+        </button>
       </nav>
+
+      {/* Modal explicativo disponible en toda la tienda */}
+      <HowToBuyDialog open={howToBuyOpen} onOpenChange={setHowToBuyOpen} />
     </header>
   );
 }
