@@ -1,9 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
-import { Button } from "@/components/ui/button";
 import {
   type CarouselApi,
   Carousel,
@@ -74,7 +73,35 @@ function Home() {
   return (
     <CatalogLayout>
       <div className="mx-auto max-w-4xl space-y-6">
-        {/* Banners y avisos principales arriba de todo */}
+        {/* Beneficios de comprar en Festiva arriba de los banners */}
+        <section
+          aria-label="Beneficios de comprar en Festiva"
+          className="grid gap-3 sm:grid-cols-3"
+        >
+          {[
+            { icon: MessageCircle, title: "Pedido por WhatsApp", description: "Sin tarjetas." },
+            {
+              icon: ShieldCheck,
+              title: "Confirmación de stock",
+              description: "Revisamos disponibilidad antes de confirmar.",
+            },
+            {
+              icon: Truck,
+              title: "Retiro o envío",
+              description: "Retiro en Salta 124 o envío a domicilio.",
+            },
+          ].map((benefit) => (
+            <div key={benefit.title} className="flex items-start gap-3 rounded-xl border bg-card p-3.5 shadow-xs">
+              <benefit.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <h3 className="text-sm font-medium leading-snug">{benefit.title}</h3>
+                <p className="text-xs text-muted-foreground">{benefit.description}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Banners y avisos informativos */}
         {activeBanners.length > 0 && (
           <section aria-label="Información importante" className="space-y-3">
             <div className="flex items-center justify-between px-1">
@@ -186,49 +213,6 @@ function Home() {
             </div>
           </section>
         )}
-
-        {/* Acceso directo al catálogo de categorías */}
-        <section className="flex flex-col items-center justify-between gap-4 rounded-2xl border bg-secondary/50 p-6 text-center sm:flex-row sm:text-left">
-          <div>
-            <h2 className="font-display text-xl font-bold">Catálogo de productos</h2>
-            <p className="text-sm text-muted-foreground">
-              Explorá golosinas, chocolates, combos y cotillón para tu fiesta.
-            </p>
-          </div>
-          <Button asChild size="lg" className="shrink-0">
-            <Link to="/catalogo/categorias">
-              Ver Categorías <ArrowRight className="ml-1 size-4" />
-            </Link>
-          </Button>
-        </section>
-
-        {/* Beneficios de comprar en Festiva */}
-        <section
-          aria-label="Beneficios de comprar en Festiva"
-          className="grid gap-3 sm:grid-cols-3"
-        >
-          {[
-            { icon: MessageCircle, title: "Pedido por WhatsApp", description: "Sin tarjetas." },
-            {
-              icon: ShieldCheck,
-              title: "Confirmación de stock",
-              description: "Revisamos disponibilidad antes de confirmar.",
-            },
-            {
-              icon: Truck,
-              title: "Retiro o envío",
-              description: "Retiro en Salta 124 o envío a domicilio.",
-            },
-          ].map((benefit) => (
-            <div key={benefit.title} className="flex items-start gap-3 rounded-xl border bg-card p-4">
-              <benefit.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <h3 className="font-medium text-sm">{benefit.title}</h3>
-                <p className="text-xs text-muted-foreground">{benefit.description}</p>
-              </div>
-            </div>
-          ))}
-        </section>
       </div>
     </CatalogLayout>
   );
