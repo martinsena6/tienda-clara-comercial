@@ -31,7 +31,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Secrets y variables locales
-.env
-.env.*
-!.env.example

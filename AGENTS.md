@@ -18,3 +18,5 @@
 - Orders have status `pendiente | confirmado | cancelado`; only confirmation may create a sale and stock movement — WhatsApp orders are never sales automatically.
 - Stock only changes through `StockMovement` records — auditable history.
 - Public settings use only the public RPC, with public defaults when that RPC is unavailable; never fall back to the private settings table, to preserve the public/private boundary.
+
+- `.env` stays committed (it holds only the publishable Cloud URL/key); ignoring it makes published builds miss VITE_SUPABASE_* and show a blank error page.
