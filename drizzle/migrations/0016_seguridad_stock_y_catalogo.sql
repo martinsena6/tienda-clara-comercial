@@ -61,7 +61,7 @@ $f$;
 
 create or replace function public.confirm_order(
   p_order_id uuid,
-  p_allow_negative boolean default true
+  p_allow_negative boolean default false
 )
 returns void
 language plpgsql
@@ -110,7 +110,7 @@ $f$;
 create or replace function public.create_counter_sale(
   p_items jsonb,
   p_note text default '',
-  p_allow_negative boolean default true
+  p_allow_negative boolean default false
 )
 returns table(order_number int, order_total numeric)
 language plpgsql

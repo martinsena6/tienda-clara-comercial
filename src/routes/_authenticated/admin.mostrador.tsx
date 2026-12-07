@@ -52,7 +52,10 @@ export const Route = createFileRoute("/_authenticated/admin/mostrador")({
   head: () => ({
     meta: [
       { title: "Venta Presencial — Festiva" },
-      { name: "description", content: "Registro ágil de ventas en el local con descuentos e historial." },
+      {
+        name: "description",
+        content: "Registro ágil de ventas en el local con descuentos e historial.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -181,14 +184,14 @@ function VentaPresencialSimple() {
     setCart((curr) =>
       curr
         .map((it) => (it.product_id === productId ? { ...it, quantity: it.quantity + delta } : it))
-        .filter((it) => it.quantity > 0)
+        .filter((it) => it.quantity > 0),
     );
   };
 
   const updateItemDiscount = (productId: string, discount: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(discount)));
     setCart((curr) =>
-      curr.map((it) => (it.product_id === productId ? { ...it, discount_percent: clamped } : it))
+      curr.map((it) => (it.product_id === productId ? { ...it, discount_percent: clamped } : it)),
     );
   };
 
@@ -224,10 +227,10 @@ function VentaPresencialSimple() {
       paymentMethod === "efectivo"
         ? "Efectivo"
         : paymentMethod === "transferencia"
-        ? "Transferencia / QR"
-        : paymentMethod === "debito"
-        ? "Débito"
-        : "Crédito";
+          ? "Transferencia / QR"
+          : paymentMethod === "debito"
+            ? "Débito"
+            : "Crédito";
 
     // Detalle de descuentos para el historial y reporte
     const descParts: string[] = [];
@@ -245,7 +248,7 @@ function VentaPresencialSimple() {
       const res = await createCounterSale(
         items,
         `[Pago: ${methodLabel}]${descNote}`,
-        allowNegative
+        allowNegative,
       );
 
       // Sincronizar stock y métricas al instante
@@ -413,10 +416,7 @@ function VentaPresencialSimple() {
                         value={item.discount_percent === 0 ? "" : item.discount_percent}
                         placeholder="0"
                         onChange={(e) =>
-                          updateItemDiscount(
-                            item.product_id,
-                            Number(e.target.value) || 0
-                          )
+                          updateItemDiscount(item.product_id, Number(e.target.value) || 0)
                         }
                         className="w-12 h-6 rounded bg-background border px-1 text-center font-bold text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                       />
@@ -497,7 +497,7 @@ function VentaPresencialSimple() {
                   placeholder="0"
                   onChange={(e) =>
                     setGlobalDiscountPercent(
-                      Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                      Math.max(0, Math.min(100, Number(e.target.value) || 0)),
                     )
                   }
                   className="w-12 h-7 rounded bg-background border px-1.5 text-center font-bold text-xs focus:outline-none focus:ring-1 focus:ring-primary"
@@ -590,7 +590,8 @@ function VentaPresencialSimple() {
         <div>
           <h2 className="font-semibold text-base mb-1">Buscar y Seleccionar Producto</h2>
           <p className="text-xs text-muted-foreground">
-            Escribí el nombre del producto o seleccionalo de la lista ordenada alfabéticamente (A-Z).
+            Escribí el nombre del producto o seleccionalo de la lista ordenada alfabéticamente
+            (A-Z).
           </p>
         </div>
 
@@ -633,9 +634,7 @@ function VentaPresencialSimple() {
                       Stock:{" "}
                       <span
                         className={
-                          p.stock_disponible <= 5
-                            ? "font-bold text-destructive"
-                            : "font-medium"
+                          p.stock_disponible <= 5 ? "font-bold text-destructive" : "font-medium"
                         }
                       >
                         {p.stock_disponible} un.
@@ -671,7 +670,8 @@ function VentaPresencialSimple() {
               Registro de Ventas en Mostrador
             </h2>
             <p className="text-xs text-muted-foreground">
-              Quedan guardadas acá permanentemente para tu control diario y descarga mensual en Excel.
+              Quedan guardadas acá permanentemente para tu control diario y descarga mensual en
+              Excel.
             </p>
           </div>
 

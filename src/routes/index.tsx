@@ -91,7 +91,10 @@ function Home() {
               description: "Retiro en Salta 124 o envío a domicilio.",
             },
           ].map((benefit) => (
-            <div key={benefit.title} className="flex items-start gap-3 rounded-xl border bg-card p-3.5 shadow-xs">
+            <div
+              key={benefit.title}
+              className="flex items-start gap-3 rounded-xl border bg-card p-3.5 shadow-xs"
+            >
               <benefit.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <div>
                 <h3 className="text-sm font-medium leading-snug">{benefit.title}</h3>

@@ -43,7 +43,8 @@ function Inventario() {
     [comboItemsResult.data],
   );
   const products = useMemo(
-    () => (productsQuery.data ?? EMPTY_PRODUCTS).filter((product) => !recipeComboIds.has(product.id)),
+    () =>
+      (productsQuery.data ?? EMPTY_PRODUCTS).filter((product) => !recipeComboIds.has(product.id)),
     [productsQuery.data, recipeComboIds],
   );
   const categories = categoriesQueryResult.data ?? [];
@@ -180,7 +181,10 @@ function Inventario() {
         <p className="text-sm text-muted-foreground">
           Se registrará el motivo «Conteo físico {todayAR().split("-").reverse().join("/")}».
         </p>
-        <Button onClick={apply} disabled={busy || invalid || changes.length === 0 || !!comboItemsResult.error}>
+        <Button
+          onClick={apply}
+          disabled={busy || invalid || changes.length === 0 || !!comboItemsResult.error}
+        >
           {busy ? "Aplicando…" : `Aplicar ${changes.length} cambios`}
         </Button>
       </div>

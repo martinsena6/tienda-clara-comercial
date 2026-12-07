@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Invita a una persona por email. Solo puede llamarla el dueño de la app. */
 export const inviteUser = createServerFn({ method: "POST" })
-  .inputValidator((d: { email: string }) => {
+  .validator((d: { email: string }) => {
     const email = String(d?.email ?? "")
       .trim()
       .toLowerCase();

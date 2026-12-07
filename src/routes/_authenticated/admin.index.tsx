@@ -44,10 +44,7 @@ function Dashboard() {
     let onlineTotal = 0;
     let onlinePendientesCount = 0;
 
-    const productSalesMap = new Map<
-      string,
-      { name: string; quantity: number; revenue: number }
-    >();
+    const productSalesMap = new Map<string, { name: string; quantity: number; revenue: number }>();
 
     for (const order of orders) {
       const isPresencial = order.channel !== "whatsapp";
@@ -92,13 +89,9 @@ function Dashboard() {
 
     const allProducts = Array.from(productSalesMap.values());
 
-    const topByQuantity = [...allProducts]
-      .sort((a, b) => b.quantity - a.quantity)
-      .slice(0, 10);
+    const topByQuantity = [...allProducts].sort((a, b) => b.quantity - a.quantity).slice(0, 10);
 
-    const topByRevenue = [...allProducts]
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 10);
+    const topByRevenue = [...allProducts].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
 
     return {
       presencialesCount,
@@ -161,12 +154,11 @@ function Dashboard() {
                 <Store className="size-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {formatPrice(metrics.presencialesTotal)}
-                </div>
+                <div className="text-2xl font-bold">{formatPrice(metrics.presencialesTotal)}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {metrics.presencialesCount}{" "}
-                  {metrics.presencialesCount === 1 ? "venta registrada" : "ventas registradas"} en mostrador
+                  {metrics.presencialesCount === 1 ? "venta registrada" : "ventas registradas"} en
+                  mostrador
                 </p>
               </CardContent>
             </Card>
@@ -177,9 +169,7 @@ function Dashboard() {
                 <ShoppingBag className="size-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {formatPrice(metrics.onlineTotal)}
-                </div>
+                <div className="text-2xl font-bold">{formatPrice(metrics.onlineTotal)}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {metrics.onlineCount}{" "}
                   {metrics.onlineCount === 1 ? "pedido confirmado" : "pedidos confirmados"}
@@ -253,9 +243,7 @@ function Dashboard() {
                   <DollarSign className="size-4 text-primary" />
                   <CardTitle className="text-base">Top 10 Mayor Facturación (Dinero)</CardTitle>
                 </div>
-                <CardDescription>
-                  Productos que aportaron más ingresos totales
-                </CardDescription>
+                <CardDescription>Productos que aportaron más ingresos totales</CardDescription>
               </CardHeader>
               <CardContent>
                 {metrics.topByRevenue.length === 0 ? (
@@ -343,7 +331,8 @@ function Dashboard() {
                   ))}
                   {replenishment.length > 10 && (
                     <p className="pt-3 text-center text-xs text-muted-foreground">
-                      Hay {replenishment.length - 10} artículos más para reponer. Podés verlos en Reposición.
+                      Hay {replenishment.length - 10} artículos más para reponer. Podés verlos en
+                      Reposición.
                     </p>
                   )}
                 </div>

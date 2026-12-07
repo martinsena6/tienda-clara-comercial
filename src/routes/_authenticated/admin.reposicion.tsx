@@ -91,13 +91,15 @@ function Reposicion() {
   const productsResult = useQuery(adminProductsQuery);
 
   const suppliers = suppliersResult.data ?? [];
-  const products = productsResult.data ?? [];
+  const products = useMemo(() => productsResult.data ?? [], [productsResult.data]);
 
   const productMap = useMemo(() => {
     return new Map(products.map((p) => [p.id, p]));
   }, [products]);
 
-  const [activeTab, setActiveTab] = useState<"sugerencias" | "en_camino" | "historial">("sugerencias");
+  const [activeTab, setActiveTab] = useState<"sugerencias" | "en_camino" | "historial">(
+    "sugerencias",
+  );
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [supplierPhones, setSupplierPhones] = useState<Record<string, string>>({});
   const [editingPhone, setEditingPhone] = useState<Record<string, boolean>>({});
@@ -389,7 +391,9 @@ function Reposicion() {
             <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
               <Check className="mx-auto mb-2 h-8 w-8 text-green-600" />
               <p className="font-medium text-foreground">Todo el stock está al día</p>
-              <p className="text-sm">Ningún producto está por debajo de su stock mínimo configurado.</p>
+              <p className="text-sm">
+                Ningún producto está por debajo de su stock mínimo configurado.
+              </p>
             </div>
           ) : (
             groups.map(([supplier, rows]) => {
@@ -427,7 +431,10 @@ function Reposicion() {
               const whatsappPhone = /^\d{11,15}$/.test(whatsappCandidate) ? whatsappCandidate : "";
 
               return (
-                <section key={supplier} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+                <section
+                  key={supplier}
+                  className="space-y-4 rounded-xl border bg-card p-5 shadow-sm"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -474,7 +481,9 @@ function Reposicion() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-foreground">{supplierRecord.phone}</span>
+                            <span className="font-medium text-foreground">
+                              {supplierRecord.phone}
+                            </span>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -492,7 +501,10 @@ function Reposicion() {
 
                     <div className="flex flex-wrap items-center gap-2">
                       {whatsappPhone && purchaseRows.length > 0 && (
-                        <Button asChild className="bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">
+                        <Button
+                          asChild
+                          className="bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
+                        >
                           <a
                             href={buildWhatsAppUrl(whatsappPhone, whatsappMessage)}
                             target="_blank"
@@ -528,7 +540,9 @@ function Reposicion() {
                         cell: (row) => (
                           <span
                             className={
-                              row.stock === 0 ? "font-bold text-destructive" : "text-muted-foreground"
+                              row.stock === 0
+                                ? "font-bold text-destructive"
+                                : "text-muted-foreground"
                             }
                           >
                             {row.stock} un.
@@ -606,7 +620,8 @@ function Reposicion() {
                 </p>
                 <p className="text-amber-800 dark:text-amber-300">
                   Estas órdenes representan pedidos ya enviados a los proveedores.{" "}
-                  <strong>No suman stock ni computan gastos</strong> hasta que el pedido llegue físicamente al local y toques <strong>"Confirmar ingreso al local"</strong>.
+                  <strong>No suman stock ni computan gastos</strong> hasta que el pedido llegue
+                  físicamente al local y toques <strong>"Confirmar ingreso al local"</strong>.
                 </p>
               </div>
             </div>
@@ -617,7 +632,8 @@ function Reposicion() {
               <Clock className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
               <p className="font-medium text-foreground">No hay pedidos en camino</p>
               <p className="text-sm">
-                Cuando armes un pedido en la pestaña de sugerencias y toques "Guardar orden", aparecerá acá esperando su recepción física.
+                Cuando armes un pedido en la pestaña de sugerencias y toques "Guardar orden",
+                aparecerá acá esperando su recepción física.
               </p>
             </div>
           ) : (
@@ -722,14 +738,21 @@ function Reposicion() {
                       </span>
                       <span className="flex items-center gap-1 text-xs">
                         {isExpanded ? "Ocultar lista" : "Ver lista"}
-                        {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
                       </span>
                     </button>
 
                     {isExpanded && (
                       <ul className="mt-3 divide-y divide-border/60 text-sm">
                         {order.items.map((it) => (
-                          <li key={it.product_id} className="flex items-center justify-between py-2">
+                          <li
+                            key={it.product_id}
+                            className="flex items-center justify-between py-2"
+                          >
                             <span className="font-medium text-foreground">{it.name}</span>
                             <div className="flex items-center gap-4 text-muted-foreground">
                               <span>
@@ -795,8 +818,10 @@ function Reposicion() {
                     </div>
                     <p className="font-medium text-foreground">Proveedor: {order.supplier}</p>
                     <p className="text-xs text-muted-foreground">
-                      {order.status === "recibido" ? `Ingresó el: ${dateStr}` : `Creado el: ${dateStr}`} ·{" "}
-                      {order.items.length} productos
+                      {order.status === "recibido"
+                        ? `Ingresó el: ${dateStr}`
+                        : `Creado el: ${dateStr}`}{" "}
+                      · {order.items.length} productos
                     </p>
                   </div>
 

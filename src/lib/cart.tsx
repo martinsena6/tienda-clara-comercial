@@ -28,7 +28,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setItems(JSON.parse(raw));
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+          const sanitized = Object.fromEntries(
+            Object.entries(parsed)
+              .filter(
+                ([slug, quantity]) =>
+                  typeof slug === "string" &&
+                  slug.length > 0 &&
+                  typeof quantity === "number" &&
+                  Number.isInteger(quantity),
+              )
+              .map(([slug, quantity]) => [slug, Math.min(99, Math.max(1, quantity as number))]),
+          );
+          setItems(sanitized);
+        }
+      }
     } catch {
       /* ignorar */
     }
@@ -50,8 +66,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       items,
       count: Object.values(items).reduce((s, q) => s + q, 0),
-      add: (slug) => setItems((p) => ({ ...p, [slug]: (p[slug] ?? 0) + 1 })),
-      setQuantity: (slug, qty) => setItems((p) => ({ ...p, [slug]: Math.max(1, qty) })),
+      add: (slug) => setItems((p) => ({ ...p, [slug]: Math.min(99, (p[slug] ?? 0) + 1) })),
+      setQuantity: (slug, qty) =>
+        setItems((p) => ({ ...p, [slug]: Math.min(99, Math.max(1, qty)) })),
       remove: (slug) =>
         setItems((p) => {
           const n = { ...p };

@@ -348,6 +348,7 @@ async function fetchAdminProducts() {
     supabase.from("products_staff").select("id, stock_disponible"),
   ]);
   if (productsResult.error) throw productsResult.error;
+  if (stockResult.error) throw stockResult.error;
   const effectiveStockById = new Map(
     (stockResult.data ?? [])
       .filter((row) => row.id !== null)

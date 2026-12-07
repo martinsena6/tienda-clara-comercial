@@ -1,6 +1,16 @@
 import type { LucideIcon } from "lucide-react";
 
-export function StatCard({ label, value, hint, icon: Icon }: { label: string; value: string; hint?: string; icon: LucideIcon }) {
+export function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: LucideIcon;
+}) {
   return (
     <div className="rounded-xl border bg-card p-5 shadow-soft">
       <div className="flex items-center justify-between">
