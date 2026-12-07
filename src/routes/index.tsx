@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
+import { Button } from "@/components/ui/button";
 import {
   type CarouselApi,
   Carousel,
@@ -106,7 +107,10 @@ function Home() {
 
         {/* Banners y avisos informativos */}
         {activeBanners.length > 0 && (
-          <section aria-label="Información importante" className="space-y-3">
+          <section
+            aria-label="Información importante"
+            className="mx-auto w-full max-w-80 space-y-3 sm:max-w-xl"
+          >
             <div className="flex items-center justify-between px-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Sparkles className="size-3.5" />
@@ -142,29 +146,29 @@ function Home() {
                           href: banner.link,
                           target: banner.link.startsWith("http") ? "_blank" : undefined,
                           rel: "noreferrer",
-                          className: "group block transition-transform hover:scale-[1.005]",
+                          className: "group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         }
                       : { className: "block" };
 
                     return (
                       <CarouselItem key={banner.id} className="basis-full pl-3">
-                        <article className="overflow-hidden rounded-2xl border bg-card p-2 shadow-sm transition hover:shadow-md">
+                        <article>
                           <ContentWrapper {...wrapperProps}>
                             {banner.image_url ? (
-                              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-muted">
+                              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border bg-card shadow-soft">
                                 <img
                                   src={banner.image_url}
                                   alt={banner.title}
                                   loading="lazy"
-                                  className="h-full w-full object-contain bg-background"
+                                  className="h-full w-full object-contain"
                                 />
                               </div>
                             ) : null}
 
                             {(banner.title || banner.subtitle) && (
-                              <div className="p-3">
+                              <div className="min-h-20 px-1 pt-3">
                                 {banner.title ? (
-                                  <h3 className="font-display text-base font-bold tracking-tight text-foreground group-hover:text-primary sm:text-lg">
+                                  <h3 className="font-display text-sm font-semibold tracking-normal text-foreground group-hover:text-primary sm:text-base">
                                     {banner.title}
                                   </h3>
                                 ) : null}
@@ -187,32 +191,40 @@ function Home() {
                   })}
                 </CarouselContent>
 
-                {activeBanners.length > 1 && (
-                  <>
-                    <CarouselPrevious className="left-2 bg-background/80 shadow-md backdrop-blur-xs sm:-left-4" />
-                    <CarouselNext className="right-2 bg-background/80 shadow-md backdrop-blur-xs sm:-right-4" />
-                  </>
+                {activeBanners.length > 1 && count > 0 && (
+                  <div className="flex items-center justify-center gap-3 pt-2">
+                    <CarouselPrevious
+                      aria-label="Aviso anterior"
+                      className="static shrink-0 translate-y-0 bg-card"
+                    />
+                    <div className="flex items-center justify-center">
+                      {Array.from({ length: count }).map((_, index) => (
+                        <Button
+                          key={index}
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => api?.scrollTo(index)}
+                          aria-label={`Ir al aviso ${index + 1}`}
+                          aria-pressed={current === index}
+                          className="size-8 rounded-full"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
+                              current === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/40"
+                            }`}
+                          />
+                        </Button>
+                      ))}
+                    </div>
+                    <CarouselNext
+                      aria-label="Aviso siguiente"
+                      className="static shrink-0 translate-y-0 bg-card"
+                    />
+                  </div>
                 )}
               </Carousel>
-
-              {/* Indicadores de posición de banners */}
-              {activeBanners.length > 1 && count > 0 && (
-                <div className="flex justify-center gap-1.5 pt-3">
-                  {Array.from({ length: count }).map((_, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      onClick={() => api?.scrollTo(index)}
-                      aria-label={`Ir al aviso ${index + 1}`}
-                      className={`h-2 rounded-full transition-all ${
-                        current === index
-                          ? "w-6 bg-primary"
-                          : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/60"
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
             </div>
           </section>
         )}
