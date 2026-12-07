@@ -161,41 +161,41 @@ function Home() {
                     );
                   })}
                 </CarouselContent>
-              </Carousel>
 
-              {activeBanners.length > 1 && count > 0 && (
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <CarouselPrevious
-                    aria-label="Aviso anterior"
-                    className="static size-7 shrink-0 translate-y-0 bg-card"
-                  />
-                  <div className="flex items-center">
-                    {Array.from({ length: count }).map((_, index) => (
-                      <Button
-                        key={index}
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => api?.scrollTo(index)}
-                        aria-label={`Ir al aviso ${index + 1}`}
-                        aria-pressed={current === index}
-                        className="size-7 rounded-full"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
-                            current === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/40"
-                          }`}
-                        />
-                      </Button>
-                    ))}
+                {activeBanners.length > 1 && count > 0 && (
+                  <div className="flex items-center justify-center gap-2 pt-2">
+                    <CarouselPrevious
+                      aria-label="Aviso anterior"
+                      className="static size-7 shrink-0 translate-y-0 bg-card"
+                    />
+                    <div className="flex items-center">
+                      {Array.from({ length: count }).map((_, index) => (
+                        <Button
+                          key={index}
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => api?.scrollTo(index)}
+                          aria-label={`Ir al aviso ${index + 1}`}
+                          aria-pressed={current === index}
+                          className="size-7 rounded-full"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
+                              current === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/40"
+                            }`}
+                          />
+                        </Button>
+                      ))}
+                    </div>
+                    <CarouselNext
+                      aria-label="Aviso siguiente"
+                      className="static size-7 shrink-0 translate-y-0 bg-card"
+                    />
                   </div>
-                  <CarouselNext
-                    aria-label="Aviso siguiente"
-                    className="static size-7 shrink-0 translate-y-0 bg-card"
-                  />
-                </div>
-              )}
+                )}
+              </Carousel>
             </div>
           )}
         </section>
