@@ -131,6 +131,16 @@ function Home() {
                     return (
                       <CarouselItem key={banner.id} className="basis-full pl-3">
                         <ContentWrapper {...wrapperProps}>
+                          {banner.image_url ? (
+                            <div className="mb-2 aspect-[16/7] w-full max-w-md overflow-hidden rounded-lg border bg-muted">
+                              <img
+                                src={banner.image_url}
+                                alt={banner.title || "Información importante de Festiva"}
+                                loading="lazy"
+                                className="size-full object-contain"
+                              />
+                            </div>
+                          ) : null}
                           {banner.title ? (
                             <h2 className="font-display text-sm font-semibold text-foreground group-hover:text-primary sm:text-base">
                               {banner.title}
