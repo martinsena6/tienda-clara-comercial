@@ -77,14 +77,14 @@ function Home() {
       <div className="mx-auto max-w-4xl space-y-6">
         <section
           aria-label="Festiva e información importante"
-          className="flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:gap-6 sm:p-5"
+          className="grid items-center gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6 sm:p-5"
         >
           <img
             src={festivaLogo.url}
             alt="Logo de Festiva"
-            width={112}
-            height={112}
-            className="size-20 shrink-0 rounded-xl object-cover sm:size-28"
+            width={637}
+            height={900}
+            className="mx-auto aspect-[1.7/1] w-full max-w-72 rounded-xl object-cover object-top sm:max-w-none"
           />
 
           {activeBanners.length > 0 && (
