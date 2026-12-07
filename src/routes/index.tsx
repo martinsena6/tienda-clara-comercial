@@ -4,7 +4,6 @@ import { ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucid
 import { useEffect, useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
 import { Button } from "@/components/ui/button";
-import festivaLogo from "@/assets/festiva-portada.jpg.asset.json";
 import {
   type CarouselApi,
   Carousel,
@@ -79,15 +78,13 @@ function Home() {
           aria-label="Festiva e información importante"
           className="grid items-center gap-4 rounded-2xl border border-primary/15 bg-[#fff0e3] p-4 shadow-soft sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6 sm:p-5"
         >
-          <div className="mx-auto aspect-[1.7/1] w-full max-w-72 overflow-hidden rounded-xl sm:max-w-none">
-            <img
-              src={festivaLogo.url}
-              alt="Festiva — Todo para festejar"
-              width={637}
-              height={900}
-              className="size-full object-cover object-top"
-            />
-          </div>
+          <img
+            src="/festiva-logo.jpg"
+            alt="Festiva — Todo para festejar"
+            width={637}
+            height={245}
+            className="mx-auto block w-full max-w-72 rounded-xl sm:max-w-none"
+          />
 
           {activeBanners.length > 0 && (
             <div
