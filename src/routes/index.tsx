@@ -82,8 +82,8 @@ function Home() {
             src="/festiva-logo.jpg"
             alt="Festiva — Todo para festejar"
             width={637}
-            height={245}
-            className="mx-auto block w-full max-w-72 rounded-xl sm:max-w-none"
+            height={348}
+            className="mx-auto block h-auto w-full max-w-72 rounded-xl object-contain sm:max-w-none"
           />
 
           {activeBanners.length > 0 && (
