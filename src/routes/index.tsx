@@ -77,15 +77,17 @@ function Home() {
       <div className="mx-auto max-w-4xl space-y-6">
         <section
           aria-label="Festiva e información importante"
-          className="grid items-center gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6 sm:p-5"
+          className="grid items-center gap-4 rounded-2xl border border-primary/15 bg-[#fff0e3] p-4 shadow-soft sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6 sm:p-5"
         >
-          <img
-            src={festivaLogo.url}
-            alt="Logo de Festiva"
-            width={637}
-            height={900}
-            className="mx-auto aspect-[1.7/1] w-full max-w-72 rounded-xl object-cover object-top sm:max-w-none"
-          />
+          <div className="mx-auto aspect-[1.7/1] w-full max-w-72 overflow-hidden rounded-xl sm:max-w-none">
+            <img
+              src={festivaLogo.url}
+              alt="Festiva — Todo para festejar"
+              width={637}
+              height={900}
+              className="size-full object-cover object-top"
+            />
+          </div>
 
           {activeBanners.length > 0 && (
             <div
@@ -96,7 +98,7 @@ function Home() {
               onTouchEnd={() => setIsPaused(false)}
             >
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary sm:text-sm">
                   <Sparkles className="size-3.5" />
                   Información importante
                 </span>
@@ -132,7 +134,7 @@ function Home() {
                       <CarouselItem key={banner.id} className="basis-full pl-3">
                         <ContentWrapper {...wrapperProps}>
                           {banner.image_url ? (
-                            <div className="mb-2 aspect-[16/7] w-full max-w-md overflow-hidden rounded-lg border bg-muted">
+                            <div className="mb-2 aspect-[16/7] w-full max-w-md overflow-hidden rounded-lg border border-primary/15 bg-[#fff0e3]">
                               <img
                                 src={banner.image_url}
                                 alt={banner.title || "Información importante de Festiva"}
@@ -142,12 +144,12 @@ function Home() {
                             </div>
                           ) : null}
                           {banner.title ? (
-                            <h2 className="font-display text-sm font-semibold text-foreground group-hover:text-primary sm:text-base">
+                            <h2 className="font-display text-sm font-semibold text-primary sm:text-base">
                               {banner.title}
                             </h2>
                           ) : null}
                           {banner.subtitle ? (
-                            <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                            <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-primary/80 sm:text-sm">
                               {banner.subtitle}
                             </p>
                           ) : null}
