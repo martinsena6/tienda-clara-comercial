@@ -4,6 +4,7 @@ import { ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucid
 import { useEffect, useState } from "react";
 import { CatalogLayout } from "@/components/catalog/CatalogLayout";
 import { Button } from "@/components/ui/button";
+import festivaLogo from "@/assets/festiva-portada.jpg.asset.json";
 import {
   type CarouselApi,
   Carousel,
@@ -60,13 +61,13 @@ function Home() {
     };
   }, [api]);
 
-  // Deslizamiento automático cada 3 segundos (pausa con hover o toque)
+  // Deslizamiento automático cada 2 segundos (pausa con hover o toque)
   useEffect(() => {
     if (!api || activeBanners.length <= 1 || isPaused) return;
 
     const timer = setInterval(() => {
       api.scrollNext();
-    }, 3000);
+    }, 2000);
 
     return () => clearInterval(timer);
   }, [api, activeBanners.length, isPaused]);
@@ -74,7 +75,122 @@ function Home() {
   return (
     <CatalogLayout>
       <div className="mx-auto max-w-4xl space-y-6">
-        {/* Beneficios de comprar en Festiva arriba de los banners */}
+        <section
+          aria-label="Festiva e información importante"
+          className="flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:gap-6 sm:p-5"
+        >
+          <img
+            src={festivaLogo.url}
+            alt="Logo de Festiva"
+            width={112}
+            height={112}
+            className="size-20 shrink-0 rounded-xl object-cover sm:size-28"
+          />
+
+          {activeBanners.length > 0 && (
+            <div
+              className="min-w-0 flex-1"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+              onTouchStart={() => setIsPaused(true)}
+              onTouchEnd={() => setIsPaused(false)}
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                  <Sparkles className="size-3.5" />
+                  Información importante
+                </span>
+                {activeBanners.length > 1 && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {current + 1} de {activeBanners.length}
+                  </span>
+                )}
+              </div>
+
+              <Carousel
+                setApi={setApi}
+                opts={{
+                  align: "start",
+                  loop: activeBanners.length > 1,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-3">
+                  {activeBanners.map((banner) => {
+                    const ContentWrapper = banner.link ? "a" : "div";
+                    const wrapperProps = banner.link
+                      ? {
+                          href: banner.link,
+                          target: banner.link.startsWith("http") ? "_blank" : undefined,
+                          rel: "noreferrer",
+                          className:
+                            "group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        }
+                      : { className: "block" };
+
+                    return (
+                      <CarouselItem key={banner.id} className="basis-full pl-3">
+                        <ContentWrapper {...wrapperProps}>
+                          {banner.title ? (
+                            <h2 className="font-display text-sm font-semibold text-foreground group-hover:text-primary sm:text-base">
+                              {banner.title}
+                            </h2>
+                          ) : null}
+                          {banner.subtitle ? (
+                            <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                              {banner.subtitle}
+                            </p>
+                          ) : null}
+                          {banner.link ? (
+                            <span className="mt-1 inline-flex items-center text-xs font-medium text-primary sm:text-sm">
+                              Ver más <ArrowUpRight className="ml-0.5 size-3" />
+                            </span>
+                          ) : null}
+                        </ContentWrapper>
+                      </CarouselItem>
+                    );
+                  })}
+                </CarouselContent>
+              </Carousel>
+
+              {activeBanners.length > 1 && count > 0 && (
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <CarouselPrevious
+                    aria-label="Aviso anterior"
+                    className="static size-7 shrink-0 translate-y-0 bg-card"
+                  />
+                  <div className="flex items-center">
+                    {Array.from({ length: count }).map((_, index) => (
+                      <Button
+                        key={index}
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => api?.scrollTo(index)}
+                        aria-label={`Ir al aviso ${index + 1}`}
+                        aria-pressed={current === index}
+                        className="size-7 rounded-full"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
+                            current === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/40"
+                          }`}
+                        />
+                      </Button>
+                    ))}
+                  </div>
+                  <CarouselNext
+                    aria-label="Aviso siguiente"
+                    className="static size-7 shrink-0 translate-y-0 bg-card"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Beneficios de comprar en Festiva */}
         <section
           aria-label="Beneficios de comprar en Festiva"
           className="grid gap-3 sm:grid-cols-3"
@@ -104,130 +220,6 @@ function Home() {
             </div>
           ))}
         </section>
-
-        {/* Banners y avisos informativos */}
-        {activeBanners.length > 0 && (
-          <section
-            aria-label="Información importante"
-            className="mx-auto w-full max-w-80 space-y-3 sm:max-w-xl"
-          >
-            <div className="flex items-center justify-between px-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <Sparkles className="size-3.5" />
-                Información importante
-              </span>
-              {activeBanners.length > 1 && (
-                <span className="text-xs text-muted-foreground">
-                  {current + 1} de {activeBanners.length}
-                </span>
-              )}
-            </div>
-
-            <div
-              className="relative"
-              onMouseEnter={() => setIsPaused(true)}
-              onMouseLeave={() => setIsPaused(false)}
-              onTouchStart={() => setIsPaused(true)}
-              onTouchEnd={() => setIsPaused(false)}
-            >
-              <Carousel
-                setApi={setApi}
-                opts={{
-                  align: "start",
-                  loop: activeBanners.length > 1,
-                }}
-                className="w-full"
-              >
-                <CarouselContent className="-ml-3">
-                  {activeBanners.map((banner) => {
-                    const ContentWrapper = banner.link ? "a" : "div";
-                    const wrapperProps = banner.link
-                      ? {
-                          href: banner.link,
-                          target: banner.link.startsWith("http") ? "_blank" : undefined,
-                          rel: "noreferrer",
-                          className: "group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        }
-                      : { className: "block" };
-
-                    return (
-                      <CarouselItem key={banner.id} className="basis-full pl-3">
-                        <article>
-                          <ContentWrapper {...wrapperProps}>
-                            {banner.image_url ? (
-                              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border bg-card shadow-soft">
-                                <img
-                                  src={banner.image_url}
-                                  alt={banner.title}
-                                  loading="lazy"
-                                  className="h-full w-full object-contain"
-                                />
-                              </div>
-                            ) : null}
-
-                            {(banner.title || banner.subtitle) && (
-                              <div className="min-h-20 px-1 pt-3">
-                                {banner.title ? (
-                                  <h3 className="font-display text-sm font-semibold tracking-normal text-foreground group-hover:text-primary sm:text-base">
-                                    {banner.title}
-                                  </h3>
-                                ) : null}
-                                {banner.subtitle ? (
-                                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground whitespace-pre-line sm:text-sm">
-                                    {banner.subtitle}
-                                  </p>
-                                ) : null}
-                                {banner.link ? (
-                                  <div className="mt-2 inline-flex items-center text-xs font-medium text-primary sm:text-sm">
-                                    Ver más <ArrowUpRight className="ml-0.5 size-3" />
-                                  </div>
-                                ) : null}
-                              </div>
-                            )}
-                          </ContentWrapper>
-                        </article>
-                      </CarouselItem>
-                    );
-                  })}
-                </CarouselContent>
-
-                {activeBanners.length > 1 && count > 0 && (
-                  <div className="flex items-center justify-center gap-3 pt-2">
-                    <CarouselPrevious
-                      aria-label="Aviso anterior"
-                      className="static shrink-0 translate-y-0 bg-card"
-                    />
-                    <div className="flex items-center justify-center">
-                      {Array.from({ length: count }).map((_, index) => (
-                        <Button
-                          key={index}
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => api?.scrollTo(index)}
-                          aria-label={`Ir al aviso ${index + 1}`}
-                          aria-pressed={current === index}
-                          className="size-8 rounded-full"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
-                              current === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/40"
-                            }`}
-                          />
-                        </Button>
-                      ))}
-                    </div>
-                    <CarouselNext
-                      aria-label="Aviso siguiente"
-                      className="static shrink-0 translate-y-0 bg-card"
-                    />
-                  </div>
-                )}
-              </Carousel>
-            </div>
-          </section>
-        )}
       </div>
     </CatalogLayout>
   );
