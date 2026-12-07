@@ -280,9 +280,14 @@ export const settingsQuery = queryOptions({
 export const publicSettingsQuery = queryOptions({
   queryKey: ["public-settings"],
   queryFn: async () => {
-    const { data, error } = await supabase.rpc("get_public_business_settings");
+    const { data, error } = await db
+      .rpc("get_public_business_settings")
+      .returns<Array<typeof DEFAULT_PUBLIC_SETTINGS>>();
+    // La lectura pública puede faltar en instalaciones con migraciones pendientes.
+    // Nunca recurrir a business_settings: contiene información privada.
+    if (error?.code === "PGRST202") return DEFAULT_PUBLIC_SETTINGS;
     if (error) throw error;
-    return data?.[0] ?? null;
+    return Array.isArray(data) ? (data[0] ?? null) : null;
   },
 });
 

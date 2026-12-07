@@ -209,7 +209,7 @@ function VentaPresencialSimple() {
     const items = cart.map((it) => {
       const unitAfterItemDesc =
         it.discount_percent > 0
-          ? roundTo50(it.price * (1 - item.discount_percent / 100))
+          ? roundTo50(it.price * (1 - it.discount_percent / 100))
           : it.price;
       const unitEffective =
         globalDiscountPercent > 0

@@ -17,3 +17,4 @@
 - Admin area is the `/admin` layout route (`src/routes/admin.tsx`) with sidebar; catalog pages wrap content in `CatalogLayout` — keeps the two areas separated.
 - Orders have status `pendiente | confirmado | cancelado`; only confirmation may create a sale and stock movement — WhatsApp orders are never sales automatically.
 - Stock only changes through `StockMovement` records — auditable history.
+- Public settings use only the public RPC, with public defaults when that RPC is unavailable; never fall back to the private settings table, to preserve the public/private boundary.
