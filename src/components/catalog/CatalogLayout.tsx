@@ -147,8 +147,8 @@ function CatalogHeader() {
         <nav className="hidden items-center gap-4 text-sm md:flex">
           <Link
             to="/catalogo/categorias"
-            className="text-muted-foreground transition hover:text-foreground"
-            activeProps={{ className: "text-foreground font-medium" }}
+            className="font-medium text-primary transition hover:opacity-80"
+            activeProps={{ className: "text-primary font-semibold underline underline-offset-4" }}
           >
             Compra nuestros productos
           </Link>
@@ -257,8 +257,8 @@ function CatalogHeader() {
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-2 text-sm md:hidden">
         <Link
           to="/catalogo/categorias"
-          className="text-muted-foreground"
-          activeProps={{ className: "text-foreground font-medium" }}
+          className="font-medium text-primary"
+          activeProps={{ className: "text-primary font-semibold underline underline-offset-4" }}
         >
           Compra nuestros productos
         </Link>
