@@ -147,8 +147,8 @@ function CatalogHeader() {
         <nav className="hidden items-center gap-4 text-sm md:flex">
           <Link
             to="/catalogo/categorias"
-            className="font-medium text-primary transition hover:opacity-80"
-            activeProps={{ className: "text-primary font-semibold underline underline-offset-4" }}
+            className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground transition hover:opacity-90"
+            activeProps={{ className: "ring-2 ring-primary/30" }}
           >
             Compra nuestros productos
           </Link>
@@ -254,11 +254,11 @@ function CatalogHeader() {
       </div>
 
       {/* Navegación móvil: Compra nuestros productos y ¿Cómo comprar? */}
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-2 text-sm md:hidden">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm md:hidden">
         <Link
           to="/catalogo/categorias"
-          className="font-medium text-primary"
-          activeProps={{ className: "text-primary font-semibold underline underline-offset-4" }}
+          className="rounded-full bg-primary px-2.5 py-0.5 font-medium text-primary-foreground"
+          activeProps={{ className: "ring-2 ring-primary/30" }}
         >
           Compra nuestros productos
         </Link>
