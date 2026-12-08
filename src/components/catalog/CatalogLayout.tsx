@@ -143,14 +143,14 @@ function CatalogHeader() {
           <span className="hidden font-display font-bold sm:inline">{settings.name}</span>
         </Link>
 
-        {/* Navegación escritorio: Categorías y ¿Cómo comprar? */}
+        {/* Navegación escritorio: Compra nuestros productos y ¿Cómo comprar? */}
         <nav className="hidden items-center gap-4 text-sm md:flex">
           <Link
             to="/catalogo/categorias"
             className="text-muted-foreground transition hover:text-foreground"
             activeProps={{ className: "text-foreground font-medium" }}
           >
-            Categorías
+            Compra nuestros productos
           </Link>
           <button
             type="button"
@@ -253,14 +253,14 @@ function CatalogHeader() {
         </Sheet>
       </div>
 
-      {/* Navegación móvil: Categorías y ¿Cómo comprar? */}
-      <nav className="mx-auto flex max-w-6xl items-center gap-5 px-4 pb-2 text-sm md:hidden">
+      {/* Navegación móvil: Compra nuestros productos y ¿Cómo comprar? */}
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-2 text-sm md:hidden">
         <Link
           to="/catalogo/categorias"
           className="text-muted-foreground"
           activeProps={{ className: "text-foreground font-medium" }}
         >
-          Categorías
+          Compra nuestros productos
         </Link>
         <button
           type="button"
