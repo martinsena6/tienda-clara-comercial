@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ArrowUpRight, MapPin, MessageCircle, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CatalogLayout } from "@/components/catalog/CatalogLayout";
+import { CatalogLayout, useSettings } from "@/components/catalog/CatalogLayout";
 import { Button } from "@/components/ui/button";
 import {
   type CarouselApi,
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const settings = useSettings();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
@@ -214,7 +215,7 @@ function Home() {
             {
               icon: Truck,
               title: "Retiro o envío",
-              description: "Retiro en Salta 124 o envío a domicilio.",
+              description: `Retiro en ${settings.address} o envío a domicilio.`,
             },
           ].map((benefit) => (
             <div
@@ -229,6 +230,18 @@ function Home() {
             </div>
           ))}
         </section>
+        <div className="flex justify-center">
+          <Button asChild variant="outline">
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(settings.address)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MapPin aria-hidden="true" />
+              Cómo llegar al local
+            </a>
+          </Button>
+        </div>
       </div>
     </CatalogLayout>
   );
